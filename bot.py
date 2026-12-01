@@ -163,7 +163,7 @@ async def start_test(message: types.Message, state: FSMContext):
         )
         return None
     
-    await state.update_data(current_q_index=0, score=0)
+    await state.update_data(current_q_index=0, score=0, time_test_start = datetime.now())
     await ask_question(message, state, 0)
 
 # КОМНАДА АДМИНА - вывод таблицы лидеров
@@ -275,16 +275,19 @@ async def answer_cheking(message: types.Message, state: FSMContext):
         if current_q_index >= count_of_questions:
 
             # обновляем статус пользователя как "Завершённый"
-
+            time_start = data.get("time_test_start")
             await state.update_data(user_status = USER_STATUS_COMPLETE)
             await message.answer(
                 text = BOT_MESSAGES.TEST_COMPLETE.format(
                     current_score = current_score, 
                     count_of_questions = count_of_questions
                 ),
-                reply_markup=create_reply_keyborad([USER_BUTTON_CHECK_ANSWERS])
+                reply_markup=create_reply_keyborad([USER_BUTTON_CHECK_ANSWERS], one_time_keyboard=False)
             )
-            await db.save_result(message.from_user.id, current_score)
+            await db.save_result(message.from_user.id, current_score, (datetime.now() - time_start).total_seconds())
+            await state.update_data(
+                score = None, current_q_index = None, time_test_start = None
+            )
 
         else:
             await message.answer(

@@ -15,7 +15,7 @@ async def init_db():
                 course INTEGER,
                 result INTEGER,
                 time_by_reg TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                time_by_complete_test TIMESTAMP
+                time_by_complete_test FLOAT
             )
         """)
         await db.commit()
@@ -29,11 +29,11 @@ async def insert_user(user_id: int, username: str, course: int):
         )
         await db.commit()
 
-async def save_result(user_id: int, score: int):
+async def save_result(user_id: int, score: int, time_by_complete_test: float):
     async with aiosqlite.connect(DB_NAME) as db:
         await db.execute(
             "UPDATE users SET result = (?), time_by_complete_test = (?) WHERE users.user_id = (?)",
-            (score, datetime.now(), user_id)
+            (score, time_by_complete_test, user_id)
         )
         await db.commit()
 
@@ -52,7 +52,7 @@ async def statistics():
     async with aiosqlite.connect(DB_NAME) as db:
         async with db.execute("""
             SELECT 
-                ROUND(AVG((julianday(time_by_complete_test) - julianday(time_by_reg)) * 24 * 60), 2),
+                ROUND(AVG(time_by_complete_test) / 60, 2),
                 ROUND(AVG(result), 2)
             FROM users
             WHERE (time_by_complete_test IS NOT NULL) AND (result >= 0)
